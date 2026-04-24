@@ -1,5 +1,5 @@
 {
-  "name": "bfhl-graph-analyzer",
+  "name": "naveensampath-bfhl",
   "version": "1.0.0",
   "description": "REST API and frontend for hierarchical graph analysis — SRM Full Stack Challenge",
   "main": "server.js",
