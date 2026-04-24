@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nodex — Graph Hierarchy Analyzer</title>
+  <meta name="description" content="Analyze directed graph relationships, detect cycles, and visualize tree hierarchies">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <canvas id="bgCanvas"></canvas>
+
+  <div class="shell">
+    <nav class="topbar">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 32 32" fill="none">
+          <circle cx="16" cy="6" r="4.5" stroke="url(#ic1)" stroke-width="1.8" fill="none"/>
+          <circle cx="7" cy="24" r="4.5" stroke="url(#ic2)" stroke-width="1.8" fill="none"/>
+          <circle cx="25" cy="24" r="4.5" stroke="url(#ic2)" stroke-width="1.8" fill="none"/>
+          <path d="M16 10.5V16L7.5 19.5M16 16L24.5 19.5" stroke="url(#ic3)" stroke-width="1.5" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="ic1" x1="11" y1="1" x2="21" y2="11"><stop stop-color="#c084fc"/><stop offset="1" stop-color="#818cf8"/></linearGradient>
+            <linearGradient id="ic2" x1="2" y1="19" x2="12" y2="29"><stop stop-color="#67e8f9"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+            <linearGradient id="ic3" x1="7" y1="10" x2="25" y2="20"><stop stop-color="#c084fc"/><stop offset="1" stop-color="#67e8f9"/></linearGradient>
+          </defs>
+        </svg>
+        <span class="brand-name">Node<span class="brand-x">x</span></span>
+      </div>
+      <a href="https://github.com" target="_blank" class="gh-link">GitHub ↗</a>
+    </nav>
+
+    <header class="hero">
+      <h1>Graph Hierarchy<br><span class="hero-gradient">Analyzer</span></h1>
+      <p class="hero-sub">Drop your directed edges below. We'll find trees, detect cycles, and map every relationship.</p>
+    </header>
+
+    <main>
+      <section class="input-card" id="inputCard">
+        <div class="input-top">
+          <label for="edgeInput" class="input-label">Edge List</label>
+          <div class="input-actions">
+            <button id="exampleBtn" class="pill-btn" type="button">Try Example</button>
+            <button id="clearBtn" class="pill-btn pill-dim" type="button">Clear</button>
+          </div>
+        </div>
+        <textarea id="edgeInput" rows="5" placeholder="A->B, A->C, B->D, C->E&#10;or one per line..." spellcheck="false"></textarea>
+        <div class="input-bottom">
+          <span id="countLabel" class="count-label">0 entries</span>
+          <button id="analyzeBtn" class="analyze-btn" type="button">
+            <span class="analyze-text">Analyze Graph</span>
+            <span class="analyze-spinner" hidden></span>
+          </button>
+        </div>
+      </section>
+
+      <div id="errorBox" class="error-box" hidden>
+        <span>⚠</span>
+        <span id="errorMsg"></span>
+        <button id="errorDismiss" type="button">&times;</button>
+      </div>
+
+      <section id="output" class="output" hidden>
+
+        <div class="metrics-grid" id="metricsGrid">
+          <div class="metric-tile metric-green">
+            <div class="metric-num" id="mTrees">0</div>
+            <div class="metric-name">Trees</div>
+            <svg class="metric-icon" viewBox="0 0 24 24"><path d="M12 3L4 15h5v6h6v-6h5z" fill="currentColor" opacity=".15"/><path d="M12 3L4 15h5v6h6v-6h5z" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+          </div>
+          <div class="metric-tile metric-amber">
+            <div class="metric-num" id="mCycles">0</div>
+            <div class="metric-name">Cycles</div>
+            <svg class="metric-icon" viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20z" fill="currentColor" opacity=".12"/><path d="M17.65 6.35A8 8 0 106.35 17.65" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M12 2v4M12 18v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <div class="metric-tile metric-violet">
+            <div class="metric-num" id="mLargest">—</div>
+            <div class="metric-name">Deepest Root</div>
+            <svg class="metric-icon" viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7z" fill="currentColor" opacity=".15"/><path d="M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7z" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+          </div>
+          <div class="metric-tile metric-red">
+            <div class="metric-num" id="mInvalid">0</div>
+            <div class="metric-name">Invalid</div>
+            <svg class="metric-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" opacity=".12"/><path d="M8 8l8 8M16 8l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        <div id="hierarchyList" class="hierarchy-list"></div>
+
+        <div id="issuesRow" class="issues-row" hidden>
+          <div id="invalidBox" class="issue-box" hidden>
+            <h4>Invalid Entries</h4>
+            <div id="invalidChips" class="chips"></div>
+          </div>
+          <div id="dupBox" class="issue-box" hidden>
+            <h4>Duplicate Edges</h4>
+            <div id="dupChips" class="chips"></div>
+          </div>
+        </div>
+
+        <div class="json-area">
+          <button id="jsonToggle" class="pill-btn" type="button">Show JSON Response</button>
+          <pre id="jsonPre" hidden></pre>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Nodex &mdash; SRM Full Stack Challenge</p>
+    </footer>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
